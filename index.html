@@ -371,6 +371,7 @@ function vHome(){
  +'<div class="acts"><button class="btn in" data-act="income">+ 받았어요</button><button class="btn out" data-act="expense">− 썼어요</button></div>'
  +'<button class="think" data-act="think">살까 말까? '+esc(S.name)+'한테 물어보기</button>'
  +(()=>{const t=titheInfo();if(!t.inc)return '';const p=t.due?Math.min(100,Math.round(t.given/t.due*100)):100;return '<section class="card"><div class="gn" style="font-family:var(--disp);font-size:18px">이번 달 십일조</div><div class="muted">받은 돈 '+won(t.inc)+'의 10%는 '+won(t.due)+'이에요.</div><div class="bar" style="margin:10px 0 8px;--bc:#A0522D" role="img" aria-label="십일조 '+p+'% 드렸어요"><i style="width:'+p+'%;background:#A0522D"></i></div><div>'+(t.rest?'아직 <b>'+won(t.rest)+'</b>을 드리지 않았어요.':'이번 달 십일조를 다 드렸어요.')+'</div>'+(t.rest?'<button class="btn alt" style="margin-top:10px;min-height:44px;padding:10px 16px;font-size:16px" data-act="tithe">십일조 드리기</button>':'')+'</section>'})()
+ +(()=>{const need=S.onboarded&&S.tx.filter(x=>!x.demo).length>=5&&(!S.lastBackup||Date.now()-S.lastBackup>14*864e5);return need?'<section class="card"><div class="gn" style="font-family:var(--disp);font-size:18px">기록 백업하기</div><div class="muted">기록은 이 폰에만 있어요. 파일로 저장해 두면 안전해요.</div><button class="btn alt" style="margin-top:10px;min-height:44px;padding:10px 16px;font-size:16px" data-act="backupNow">백업 파일 저장하기</button></section>':''})()
  +'<section class="card"><div class="lv"><span class="tag">Lv.'+(lvl+1)+'</span><div style="flex:1;min-width:0"><div>'+STAGES[lvl].n+'</div><div class="muted">'+(nx?'다음 모습까지 '+won(nx.min-c.lifeSave)+' 더 모으기':'가장 멋진 모습이 됐어요!')+'</div></div></div><div class="bar" style="margin-top:10px" role="img" aria-label="다음 단계까지 '+pct+'%"><i style="width:'+pct+'%"></i></div></section>'
  +'<h2 class="h2">최근 기록</h2><section class="card" style="padding:4px 14px">'+(recent.length?recent.map(txRow).join(''):'<p class="empty">아직 기록이 없어요. 위의 초록 버튼으로 받은 용돈부터 적어봐요.</p>')+'</section>';
 }
@@ -586,7 +587,7 @@ function confirmSheet(title,msg,ok,fn){
  openSheet(title,'<p>'+esc(msg)+'</p><button class="btn danger wide" data-act="confirmOk">'+esc(ok)+'</button><button class="btn alt wide" data-act="close" style="margin-top:10px">아니요</button>');
  confirmFn=fn;
 }
-let confirmFn=null;
+let confirmFn=null,restoreData=null;
 function settingsSheet(){
  const r=S.ratio,hasDemo=S.tx.some(x=>x.demo)||S.goals.some(g=>g.demo);
  openSheet('설정','<div class="fl" style="margin-top:6px">고양이 종류</div>'+catPicks(S.catType)+'<label class="fl" for="f-name">고양이 이름</label><input id="f-name" type="text" maxlength="8" value="'+esc(S.name)+'">'
@@ -594,6 +595,12 @@ function settingsSheet(){
  +'<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px"><div><label class="fl" for="r-spend" style="margin-top:0">쓰기</label><input id="r-spend" type="number" min="0" max="100" value="'+r.spend+'"></div><div><label class="fl" for="r-save" style="margin-top:0">모으기</label><input id="r-save" type="number" min="0" max="100" value="'+r.save+'"></div><div><label class="fl" for="r-share" style="margin-top:0">나누기</label><input id="r-share" type="number" min="0" max="100" value="'+r.share+'"></div></div>'
  +'<div class="err" id="f-err" role="alert"></div><button class="btn pri wide" data-act="saveSettings">저장하기</button>'
  +'<div class="fl" style="margin-top:22px">저장 상태</div><p class="muted" style="margin:0">'+(syncMode==='cloud'?'이 폰과 내 계정에 함께 저장돼요.':'이 폰에만 저장돼요. 계정에 연결되면 자동으로 함께 저장돼요.')+'</p>'
+ +'<div class="fl" style="margin-top:22px">기록 보관하기</div><p class="muted" style="margin:0 0 8px">기록은 이 폰에만 저장돼요. 가끔 파일로 저장해 두면 폰을 바꾸거나 기록이 지워져도 되살릴 수 있어요.</p>'
+ +'<button class="btn pri wide" style="margin-top:0" data-act="exportCsv">엑셀로 내보내기 (.csv)</button>'
+ +'<button class="btn alt wide" style="margin-top:10px" data-act="backup">백업 파일 저장하기</button>'
+ +'<button class="btn alt wide" style="margin-top:10px" data-act="restorePick">백업 불러오기</button><input type="file" id="f-file" accept=".json,application/json" hidden>'
+ +'<div class="chips"><button class="chip ghost" data-act="copyCsv">엑셀용 표 복사하기</button><button class="chip ghost" data-act="copyBackup">백업 내용 복사하기</button></div>'
+ +'<p class="muted" style="margin:8px 0 0">'+(S.lastBackup?'마지막 백업: '+ymd(new Date(S.lastBackup)):'아직 백업한 적이 없어요.')+'</p>'
  +'<div class="fl" style="margin-top:18px">기록 정리</div>'
  +(hasDemo?'<button class="btn alt wide" style="margin-top:0" data-act="demoClear">예시 기록 지우기</button>':'<button class="btn alt wide" style="margin-top:0" data-act="demoAdd">예시 기록으로 둘러보기</button>')
  +'<button class="btn danger wide" data-act="wipeAsk" style="margin-top:10px">모든 기록 지우기</button>');
@@ -644,6 +651,37 @@ function addDemo(){
 }
 
 /* ---------- 동작 ---------- */
+/* ---------- 내보내기·백업 ---------- */
+const KIND={in:'받은 돈',out:'쓴 돈',move:'통 옮기기',wmove:'카드·현금 옮기기',dep:'목표 모으기',buy:'목표 구매'};
+function csvText(){
+ const cell=c=>{let v=String(c==null?'':c);if(/^[=+\-@\t\r]/.test(v)&&isNaN(Number(v)))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
+ const rows=[['날짜','구분','금액','카드/현금','통','항목','메모','마음']];
+ const list=S.tx.slice().sort((a,b)=>a.date===b.date?(a.ts||0)-(b.ts||0):(a.date<b.date?-1:1));
+ for(const x of list){
+  const g=x.goalId?goalById(x.goalId):null,gn=g?g.name:(x.goalId?'(지운 목표)':'');
+  let w='',jar='',item='',memo=x.memo||'';
+  if(x.t==='in'){w=WAL[wOf(x)].n;jar='쓰기 '+x.split.spend+' / 모으기 '+x.split.save+' / 나누기 '+x.split.share;item=x.cat}
+  else if(x.t==='out'){w=WAL[wOf(x)].n;jar=JAR[x.jar].n;item=catOf(x.cat).n}
+  else if(x.t==='buy'){w=WAL[wOf(x)].n;item=gn;memo=''}
+  else if(x.t==='move'){jar=JAR[x.jar].n+' → '+JAR[x.to].n}
+  else if(x.t==='wmove'){w=WAL[x.w].n+' → '+WAL[x.to].n}
+  else if(x.t==='dep'){jar=JAR[x.jar].n;item=gn}
+  rows.push([x.date,KIND[x.t]||x.t,x.amt,w,jar,item,memo,x.need==='need'?'꼭 필요했어요':x.need==='want'?'갖고 싶었어요':'']);
+ }
+ return '\ufeff'+rows.map(r=>r.map((c,i)=>i===2?c:cell(c)).join(',')).join('\r\n');
+}
+async function saveFile(name,text,type){
+ const blob=new Blob([text],{type});
+ try{const f=new File([blob],name,{type});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return 'share'}}catch(e){if(e&&e.name==='AbortError')return 'cancel'}
+ try{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return 'dl'}catch(e){return 'fail'}
+}
+const copyText=async t=>{try{await navigator.clipboard.writeText(t);return true}catch(e){return false}};
+function backupText(){return JSON.stringify(Object.assign({},S,{exportedAt:new Date().toISOString()}))}
+const dayTag=()=>ymd(today());
+function markBackup(r){if(r==='share'||r==='dl'){S.lastBackup=Date.now();persist()}}
+function validBackup(d){
+ return d&&typeof d==='object'&&Array.isArray(d.tx)&&Array.isArray(d.goals)&&d.tx.every(x=>x&&typeof x.t==='string'&&typeof x.amt==='number'&&/^\d{4}-\d{2}-\d{2}$/.test(x.date||''))&&(d.tx.length===0||!calc(d.tx).bad);
+}
 const ACT={
  tab(t){ui.tab=t.dataset.t;ui.say=null;render();scrollTo(0,0)},
  per(t){ui.period=t.dataset.p;ui.off=0;render()},
@@ -653,6 +691,21 @@ const ACT={
  income(){incomeSheet()},
  expense(){expenseSheet()},
  move(){moveSheet()},
+ async exportCsv(){
+  const r=await saveFile('냥이가계부_'+dayTag()+'.csv',csvText(),'text/csv');
+  if(r==='cancel')return;if(r==='fail')return toast('파일을 만들 수 없어요. 복사하기를 써 보세요.');
+  toast(r==='share'?'저장할 곳을 골라 주세요':'엑셀 파일을 만들었어요');
+ },
+ async backup(){
+  const r=await saveFile('냥이가계부_백업_'+dayTag()+'.json',backupText(),'application/json');
+  if(r==='cancel')return;if(r==='fail')return toast('파일을 만들 수 없어요. 복사하기를 써 보세요.');
+  markBackup(r);toast(r==='share'?'저장할 곳을 골라 주세요':'백업 파일을 만들었어요');if(ui.tab==='home')render();
+ },
+ async copyCsv(){toast(await copyText(csvText())?'복사했어요. 엑셀에 붙여넣으세요':'복사할 수 없어요')},
+ async copyBackup(){const ok=await copyText(backupText());if(ok){S.lastBackup=Date.now();persist();render()}toast(ok?'백업 내용을 복사했어요. 메모 앱에 붙여 두세요':'복사할 수 없어요')},
+ restorePick(){const f=$('#f-file');if(f)f.click()},
+ restoreGo(){const d=restoreData;restoreData=null;if(!d)return;S=Object.assign(blank(),d);delete S.exportedAt;S.onboarded=true;persist();closeSheet();ui.say=null;render();toast('백업을 불러왔어요')},
+ backupNow(){ACT.backup()},
  tithe(){expenseSheet({cat:'tithe',jar:'share',amt:titheInfo().rest})},
  wmove(){wmoveSheet()},
  saveWmove(){
@@ -775,6 +828,17 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('input',e=>{
  if(e.target.classList&&e.target.classList.contains('amtin')){const d=e.target.value.replace(/\D/g,'').slice(0,9);e.target.value=d?Number(d).toLocaleString('ko-KR'):''}
+});
+document.addEventListener('change',e=>{
+ if(e.target.id!=='f-file'||!e.target.files||!e.target.files[0])return;
+ const f=e.target.files[0],rd=new FileReader();
+ rd.onload=()=>{
+  let d=null;try{d=JSON.parse(rd.result)}catch(x){}
+  if(!validBackup(d)){closeSheet();toast('백업 파일이 아니에요. 다시 골라 주세요');return}
+  restoreData=d;
+  openSheet('백업을 불러올까요?','<p>백업 속 기록은 '+d.tx.length+'개예요. 불러오면 지금 폰에 있는 기록이 이 백업으로 바뀌어요.</p><button class="btn danger wide" data-act="restoreGo">불러오기</button><button class="btn alt wide" data-act="close" style="margin-top:10px">아니요</button>');
+ };
+ rd.readAsText(f);
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 
